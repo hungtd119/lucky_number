@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react'
+import type { SheetEntry } from './api'
+import { fetchEntries, submitEntry } from './api'
+import './App.css'
+
+const TOTAL = 99
+const NUMBERS = Array.from({ length: TOTAL }, (_, i) => i + 1)
+
+export default function App() {
+  const [entries, setEntries] = useState<SheetEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [name, setName] = useState('')
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
+
+  const takenSet = new Set(entries.map((e) => e.number))
+  const namesUsed = new Set(entries.map((e) => e.name.trim().toLowerCase()))
+
+  const loadData = async () => {
+    setLoading(true)
+    const res = await fetchEntries()
+    setLoading(false)
+    if (res.ok) setEntries(res.data)
+    else setMessage({ type: 'error', text: res.error })
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const handleSelectNumber = (n: number) => {
+    if (takenSet.has(n)) return
+    setSelectedNumber((prev) => (prev === n ? null : n))
+    setMessage(null)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmedName = name.trim()
+    if (!trimmedName) {
+      setMessage({ type: 'error', text: 'Vui lòng nhập tên của bạn.' })
+      return
+    }
+    if (selectedNumber === null) {
+      setMessage({ type: 'error', text: 'Vui lòng chọn một số.' })
+      return
+    }
+    if (namesUsed.has(trimmedName.toLowerCase())) {
+      setMessage({ type: 'error', text: 'Tên này đã chọn số rồi. Mỗi người chỉ được chọn một số.' })
+      return
+    }
+    if (takenSet.has(selectedNumber)) {
+      setMessage({ type: 'error', text: 'Số này đã được chọn. Vui lòng chọn số khác.' })
+      return
+    }
+
+    setSubmitting(true)
+    setMessage(null)
+    const res = await submitEntry(trimmedName, selectedNumber)
+    setSubmitting(false)
+
+    if (res.ok) {
+      setEntries(res.data)
+      setName('')
+      setSelectedNumber(null)
+      setMessage({ type: 'success', text: 'Đã ghi nhận số của bạn!' })
+    } else {
+      setMessage({ type: 'error', text: res.error })
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="app">
+        <div className="loading">Đang tải danh sách số…</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="app">
+      <header className="header">
+        <h1>Chọn số của bạn</h1>
+        <p>Chọn một số từ 1 đến 99. Mỗi người chỉ được chọn một số.</p>
+      </header>
+
+      <form className="form-card" onSubmit={handleSubmit}>
+        <label htmlFor="name">Tên của bạn</label>
+        <input
+          id="name"
+          type="text"
+          placeholder="Nhập tên"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value)
+            setMessage(null)
+          }}
+          disabled={submitting}
+          autoComplete="name"
+        />
+
+        <label>Chọn một số (số đã chọn sẽ không hiển thị)</label>
+        <div className="number-grid">
+          {NUMBERS.map((n) => {
+            const taken = takenSet.has(n)
+            const selected = selectedNumber === n
+            return (
+              <button
+                key={n}
+                type="button"
+                className={`num-btn ${selected ? 'selected' : ''}`}
+                disabled={taken}
+                onClick={() => handleSelectNumber(n)}
+                title={taken ? `Đã được chọn` : `Chọn số ${n}`}
+              >
+                {n}
+              </button>
+            );
+          })}
+        </div>
+        <p className="refresh-hint">Số đã có người chọn sẽ bị ẩn (màu xám).</p>
+
+        <button
+          type="submit"
+          className="submit-btn"
+          disabled={submitting || !name.trim() || selectedNumber === null}
+        >
+          {submitting ? 'Đang gửi…' : 'Xác nhận chọn số'}
+        </button>
+
+        {message && (
+          <div className={`message ${message.type}`} role="alert">
+            {message.text}
+          </div>
+        )}
+      </form>
+    </div>
+  )
+}
