@@ -21,7 +21,12 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: url('/DSC07207.JPG');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -32,4 +37,6 @@ body {
   flex-direction: column;
   align-items: center;
   padding: 2rem 1rem;
+  background: rgba(0, 0, 0, 0.6); /* Dark overlay to improve text readability */
+  width: 100%;
 }

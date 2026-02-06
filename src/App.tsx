@@ -10,6 +10,7 @@ export default function App() {
   const [entries, setEntries] = useState<SheetEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
+  const [team, setTeam] = useState('')
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
@@ -38,8 +39,14 @@ export default function App() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmedName = name.trim()
+    const trimmedTeam = team.trim()
+    
     if (!trimmedName) {
       setMessage({ type: 'error', text: 'Vui lòng nhập tên của bạn.' })
+      return
+    }
+    if (!trimmedTeam) {
+      setMessage({ type: 'error', text: 'Vui lòng nhập tên team.' })
       return
     }
     if (selectedNumber === null) {
@@ -57,12 +64,13 @@ export default function App() {
 
     setSubmitting(true)
     setMessage(null)
-    const res = await submitEntry(trimmedName, selectedNumber)
+    const res = await submitEntry(trimmedName, trimmedTeam, selectedNumber)
     setSubmitting(false)
 
     if (res.ok) {
       setEntries(res.data)
       setName('')
+      setTeam('')
       setSelectedNumber(null)
       setMessage({ type: 'success', text: 'Đã ghi nhận số của bạn!' })
     } else {
@@ -81,7 +89,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Chọn số của bạn</h1>
+        <h1>Chọn số may mắn</h1>
         <p>Chọn một số từ 1 đến 99. Mỗi người chỉ được chọn một số.</p>
       </header>
 
@@ -98,6 +106,19 @@ export default function App() {
           }}
           disabled={submitting}
           autoComplete="name"
+        />
+
+        <label htmlFor="team">Tên Team</label>
+        <input
+          id="team"
+          type="text"
+          placeholder="Nhập tên team (VD: Marketing, Sale...)"
+          value={team}
+          onChange={(e) => {
+            setTeam(e.target.value)
+            setMessage(null)
+          }}
+          disabled={submitting}
         />
 
         <label>Chọn một số (số đã chọn sẽ không hiển thị)</label>
@@ -124,7 +145,7 @@ export default function App() {
         <button
           type="submit"
           className="submit-btn"
-          disabled={submitting || !name.trim() || selectedNumber === null}
+          disabled={submitting || !name.trim() || !team.trim() || selectedNumber === null}
         >
           {submitting ? 'Đang gửi…' : 'Xác nhận chọn số'}
         </button>
