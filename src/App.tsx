@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { SheetEntry } from './api'
 import { fetchEntries, submitEntry } from './api'
+import HappyWheel from './happy_wheels'
 import './App.css'
 
 const TOTAL = 99
 const NUMBERS = Array.from({ length: TOTAL }, (_, i) => i + 1)
 
 export default function App() {
+  const [view, setView] = useState<'form' | 'wheel'>('form')
   const [entries, setEntries] = useState<SheetEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -40,7 +42,7 @@ export default function App() {
     e.preventDefault()
     const trimmedName = name.trim()
     const trimmedTeam = team.trim()
-    
+
     if (!trimmedName) {
       setMessage({ type: 'error', text: 'Vui lòng nhập tên của bạn.' })
       return
@@ -86,8 +88,63 @@ export default function App() {
     )
   }
 
+  // Show Lucky Wheel
+  if (view === 'wheel') {
+    return (
+      <>
+        <div style={{
+          position: 'fixed',
+          top: '1rem',
+          left: '1rem',
+          zIndex: 9999
+        }}>
+          <button
+            onClick={() => setView('form')}
+            style={{
+              padding: '0.75rem 1.5rem',
+              background: 'linear-gradient(135deg, #667eea, #764ba2)',
+              border: 'none',
+              borderRadius: '8px',
+              color: 'white',
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontSize: '0.9rem',
+              boxShadow: '0 4px 15px rgba(102, 126, 234, 0.4)'
+            }}
+          >
+            ← Quay lại chọn số
+          </button>
+        </div>
+        <HappyWheel />
+      </>
+    );
+  }
+
   return (
     <div className="app">
+      <div style={{
+        position: 'fixed',
+        top: '1rem',
+        right: '1rem',
+        zIndex: 9999
+      }}>
+        <button
+          onClick={() => setView('wheel')}
+          style={{
+            padding: '0.75rem 1.5rem',
+            background: 'linear-gradient(135deg, #ffd700, #ffed4e)',
+            border: 'none',
+            borderRadius: '8px',
+            color: '#764ba2',
+            fontWeight: 700,
+            cursor: 'pointer',
+            fontSize: '0.9rem',
+            boxShadow: '0 4px 15px rgba(255, 215, 0, 0.4)'
+          }}
+        >
+          🎡 Vòng quay may mắn
+        </button>
+      </div>
       <header className="header">
         <h1>Chọn số may mắn</h1>
         <p>Chọn một số từ 1 đến 99. Mỗi người chỉ được chọn một số.</p>
